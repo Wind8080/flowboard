@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>亭林小学 · 2025届学生名录</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">亭</div>
+      <div class="brand-text">
+        <h1>亭林小学 · 学生名录</h1>
+        <p>2025 届资料库 / 人物查询与数据可视化</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="offline-badge" title="数据已内嵌网页，无需联网或服务器">● 离线可用</span>
+      <button id="themeBtn" class="icon-btn" type="button" title="切换深浅色主题" aria-label="切换主题">深色</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 概览 -->
+  <section class="stats" aria-label="数据概览">
+    <div class="stat-card"><div class="stat-num" id="statTotal">—</div><div class="stat-label">收录学生</div></div>
+    <div class="stat-card"><div class="stat-num" id="statClass">—</div><div class="stat-label">班级数量</div></div>
+    <div class="stat-card"><div class="stat-num" id="statSurname">—</div><div class="stat-label">不同姓氏</div></div>
+    <div class="stat-card"><div class="stat-num" id="statAvg">—</div><div class="stat-label">平均每班</div></div>
+  </section>
+
+  <!-- 查询区 -->
+  <section class="panel query-panel" aria-label="查询与筛选">
+    <div class="search-row">
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input id="searchInput" type="search" autocomplete="off" placeholder="输入姓名、姓氏、班级或名字用字，支持空格分隔多个关键词…" aria-label="搜索关键词">
+        <button id="clearSearch" class="clear-btn" type="button" title="清空搜索" hidden>×</button>
+        <kbd>/</kbd>
+      </div>
+      <button id="resetBtn" class="btn btn-ghost" type="button">重置筛选</button>
+      <button id="exportBtn" class="btn btn-ghost" type="button">导出结果</button>
+    </div>
+
+    <div class="filter-line">
+      <span class="filter-label">班级</span>
+      <div id="classChips" class="chips"></div>
+    </div>
+
+    <div class="filter-line">
+      <span class="filter-label">姓氏</span>
+      <select id="surnameSelect" class="select" aria-label="按姓氏筛选"><option value="">全部姓氏</option></select>
+      <span class="filter-label second">排序</span>
+      <select id="sortSelect" class="select" aria-label="排序方式">
+        <option value="default">原始顺序</option>
+        <option value="name">按姓名拼音</option>
+        <option value="class">按班级顺序</option>
+        <option value="surname">按姓氏人数</option>
+      </select>
+      <span id="hint" class="hint">提示：点击柱状图、姓氏条或常用字，可直接联动筛选</span>
+    </div>
+  </section>
+
+  <!-- 可视化 -->
+  <section class="charts" aria-label="数据可视化">
+    <div class="panel chart-card chart-wide">
+      <div class="chart-head"><h2>各班人数分布</h2><span class="chart-sub">点击柱形可筛选该班</span></div>
+      <div id="classChart" class="bar-chart"></div>
+    </div>
+    <div class="panel chart-card">
+      <div class="chart-head"><h2>姓氏 TOP 10</h2><span class="chart-sub">点击条形筛选</span></div>
+      <div id="surnameChart" class="rank-chart"></div>
+    </div>
+    <div class="panel chart-card">
+      <div class="chart-head"><h2>名字常用字</h2><span class="chart-sub">点击即查同名用字</span></div>
+      <div id="charCloud" class="char-cloud"></div>
+    </div>
+  </section>
+
+  <!-- 结果 -->
+  <section class="results-head">
+    <div class="results-title">
+      <h2>学生卡片</h2>
+      <span id="resultCount" class="count-badge">—</span>
+    </div>
+    <div class="view-switch" role="group" aria-label="视图切换">
+      <button class="view-btn active" data-view="grid" type="button" title="卡片视图">▦ 卡片</button>
+      <button class="view-btn" data-view="list" type="button" title="紧凑列表">☰ 列表</button>
+    </div>
+  </section>
+
+  <section id="grid" class="grid" aria-live="polite"></section>
+  <div id="empty" class="empty" hidden>
+    <div class="empty-icon">⌕</div>
+    <p>没有找到匹配的学生</p>
+    <button id="emptyReset" class="btn btn-primary" type="button">清除全部条件</button>
+  </div>
+
+  <footer class="footer">
+    <span>数据来源：亭新中学2025届资料库 / data / 亭林小学（350 个姓名文件）</span>
+    <span>全部数据已内嵌在本页脚本中 · 双击 HTML 即可单机使用 · 无需联网</span>
+  </footer>
+</main>
+
+<!-- 详情弹窗 -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-mask" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalName">
+    <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+    <div class="modal-top">
+      <div id="modalAvatar" class="modal-avatar">亭</div>
+      <div>
+        <div id="modalName" class="modal-name">—</div>
+        <div id="modalClass" class="modal-class">—</div>
+      </div>
+    </div>
+    <div id="modalInfo" class="modal-info"></div>
+    <div class="modal-section-title">同班同学 <span id="mateCount"></span></div>
+    <div id="modalMates" class="mate-list"></div>
+    <div class="modal-foot">
+      <button id="prevBtn" class="btn btn-ghost" type="button">← 上一位</button>
+      <button id="nextBtn" class="btn btn-ghost" type="button">下一位 →</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="script.js" defer></script>
+</body>
+</html>
