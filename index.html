@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="文本框连线图编辑器：添加文本框、连接线、线上备注、自动排版">
+  <title>图文连线板 · FlowBoard</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">◇</div>
+      <div class="brand-text">
+        <strong>图文连线板</strong>
+        <span>FlowBoard · 静态网页，可直接部署到 GitHub Pages</span>
+      </div>
+    </div>
+    <div class="toolbar" role="toolbar" aria-label="工具栏">
+      <button id="btnAdd" class="btn btn-primary" type="button" title="打开添加面板 (Ctrl+Enter 快速添加)">＋ 添加项目</button>
+      <button id="btnLink" class="btn" type="button" title="进入连线模式 (L)">↗ 连线</button>
+      <button id="btnLayout" class="btn btn-primary-soft" type="button" title="自动排版 (A)">⌗ 自动排版</button>
+      <button id="btnDirection" class="btn" type="button" title="切换排版方向">↓ 从上到下</button>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <button id="btnFit" class="btn btn-icon" type="button" title="适应画布">⤢</button>
+      <button id="btnZoomOut" class="btn btn-icon" type="button" title="缩小">－</button>
+      <button id="btnZoomIn" class="btn btn-icon" type="button" title="放大">＋</button>
+      <button id="btnExport" class="btn" type="button" title="导出 JSON">导出</button>
+      <button id="btnImport" class="btn" type="button" title="导入 JSON">导入</button>
+      <button id="btnClear" class="btn btn-danger-ghost" type="button" title="清空画布">清空</button>
+    </div>
+  </header>
+
+  <div id="failBanner" class="fail-banner" hidden>
+    <span class="fail-icon">!</span>
+    <div class="fail-body">
+      <strong>自动排版失效</strong>
+      <span id="failReason">排版约束无法满足，已保留原有布局。</span>
+    </div>
+    <button id="btnCloseFail" class="btn btn-icon" type="button" title="关闭提示">×</button>
+  </div>
+
+  <main class="workspace">
+    <section id="viewport" class="viewport" aria-label="绘图画布">
+      <div id="world" class="world">
+        <svg id="edgeSvg" class="edge-svg" width="6000" height="4000" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#8f9bb3"></path>
+            </marker>
+            <marker id="arrowSelected" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#4f6ef7"></path>
+            </marker>
+          </defs>
+          <g id="edgeGroup"></g>
+        </svg>
+        <div id="nodeLayer" class="node-layer"></div>
+        <div id="labelLayer" class="label-layer"></div>
+      </div>
+      <div id="modeHint" class="mode-hint" hidden></div>
+      <div id="emptyHint" class="empty-hint" hidden>
+        <div class="empty-card">
+          <div class="empty-icon">◇</div>
+          <h2>画布还是空的</h2>
+          <p>在右侧输入一段文本，点击「添加到画布」创建第一个框；<br>再用「连线」把多个框连接起来。</p>
+        </div>
+      </div>
+      <div class="canvas-tip">拖动画布平移 · 滚轮缩放 · 双击框编辑文本 · 点击线编辑备注</div>
+    </section>
+
+    <aside class="inspector">
+      <section class="panel" id="addPanel">
+        <h2 class="panel-title">① 添加项目</h2>
+        <label class="field-label" for="newText">框内文本</label>
+        <textarea id="newText" class="textarea" rows="3" placeholder="输入一段文本，例如：需求收集"></textarea>
+        <button id="btnAddConfirm" class="btn btn-primary btn-block" type="button">添加到画布</button>
+        <p class="panel-note">支持换行；每个文本会生成一个带边框的项目，可拖动、双击编辑。</p>
+      </section>
+
+      <section class="panel" id="selectionPanel">
+        <h2 class="panel-title">② 编辑选中项</h2>
+        <div id="selectionEmpty" class="selection-empty">点击画布中的框或线，即可在这里编辑。</div>
+
+        <div id="nodeEditor" class="editor" hidden>
+          <div class="editor-head"><span class="badge badge-node">项目</span><span id="nodeEditorId" class="editor-id"></span></div>
+          <label class="field-label" for="nodeText">框内文本</label>
+          <textarea id="nodeText" class="textarea" rows="3"></textarea>
+          <div class="editor-actions">
+            <button id="btnNodeLink" class="btn" type="button">从此项连线</button>
+            <button id="btnNodeDelete" class="btn btn-danger-ghost" type="button">删除</button>
+          </div>
+        </div>
+
+        <div id="edgeEditor" class="editor" hidden>
+          <div class="editor-head"><span class="badge badge-edge">连线</span><span id="edgeEditorId" class="editor-id"></span></div>
+          <p id="edgeEditorRoute" class="route-text"></p>
+          <label class="field-label" for="edgeNote">线上备注</label>
+          <textarea id="edgeNote" class="textarea" rows="2" placeholder="输入备注，会显示在线上"></textarea>
+          <label class="check-row"><input id="edgeDash" type="checkbox"> 使用虚线</label>
+          <div class="editor-actions">
+            <button id="btnEdgeReverse" class="btn" type="button">交换方向</button>
+            <button id="btnEdgeDelete" class="btn btn-danger-ghost" type="button">删除</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel panel-help">
+        <h2 class="panel-title">使用说明</h2>
+        <ul class="help-list">
+          <li><b>添加</b>：右侧输入文本 → 添加到画布；Ctrl+Enter 快速添加。</li>
+          <li><b>连线</b>：点「连线」→ 点起点框 → 点终点框；Esc 退出。重复连接同一对框会自动跳过。</li>
+          <li><b>编辑</b>：双击框改文本；单击线（或线上备注）后在右侧改备注、线型、方向或删除。</li>
+          <li><b>自动排版</b>：分层布局，保证框之间不重合、备注不被遮挡；若约束无法满足，顶部会提示「自动排版失效」且不改动原布局。</li>
+        </ul>
+      </section>
+
+      <section class="panel panel-stats">
+        <div class="stat"><span>项目</span><b id="statNodes">0</b></div>
+        <div class="stat"><span>连线</span><b id="statEdges">0</b></div>
+        <div class="stat"><span>备注</span><b id="statNotes">0</b></div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <span id="statusText" class="status-text">就绪</span>
+    <span class="status-right">
+      <span id="statusDirection">方向：从上到下</span>
+      <span id="statusZoom">缩放：100%</span>
+      <span>本地自动保存</span>
+    </span>
+  </footer>
+
+  <div id="measureBox" class="measure-box" aria-hidden="true"></div>
+  <div id="toast" class="toast" hidden></div>
+  <input id="fileInput" type="file" accept="application/json,.json" hidden>
+  <script src="./app.js" defer></script>
+</body>
+</html>
